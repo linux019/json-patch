@@ -136,6 +136,12 @@ func doMergePatch(docData, patchData []byte, mergeMerge bool, options *ApplyOpti
 		return nil, ErrBadJSONPatch
 	}
 
+	if !mergeMerge && isJSONObject(docData) && isJSONObject(patchData) {
+		if out, err := sonicMergePatch(docData, patchData); err == nil {
+			return out, nil
+		}
+	}
+
 	doc := &partialDoc{
 		opts: options,
 	}
