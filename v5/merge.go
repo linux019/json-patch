@@ -63,6 +63,11 @@ func mergeDocs(doc, patch *partialDoc, mergeMerge bool, options *ApplyOptions) {
 }
 
 func pruneNulls(n *lazyNode, options *ApplyOptions) {
+	// Parsing only to find nulls is most of MergePatch's cost; raw JSON without a null has none to prune.
+	if n.which == eRaw && n.raw != nil && !bytes.Contains(*n.raw, rawJSONNull) {
+		return
+	}
+
 	sub, err := n.intoDoc(options)
 
 	if err == nil {
@@ -129,6 +134,12 @@ func doMergePatch(docData, patchData []byte, mergeMerge bool, options *ApplyOpti
 
 	if !json.Valid(patchData) {
 		return nil, ErrBadJSONPatch
+	}
+
+	if !mergeMerge && isJSONObject(docData) && isJSONObject(patchData) {
+		if out, err := sonicMergePatch(docData, patchData); err == nil {
+			return out, nil
+		}
 	}
 
 	doc := &partialDoc{
